@@ -1,42 +1,68 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Pool;
+using Random = UnityEngine.Random;
 
 public class Spawner : MonoBehaviour
 {
-    [SerializeField] private Cube _prefab;
     [SerializeField, Min(0.1f)] private float _delay = 1f;
     [SerializeField, Min(0.1f)] private float _spawnWidth = 5f;
     [SerializeField, Min(0.1f)] private float _spawnHeight = 1f;
     [SerializeField, Min(0)] private int _minSpawnCount = 1;
     [SerializeField, Min(1)] private int _maxSpawnCount = 5;
 
-    private int _defaultCapasity = 40;
-    private int _maxSize = 40;
+    [Space]
+    [SerializeField] private CubeSpawner _cubeSpawner;
+    [SerializeField] private BombSpawner _bombSpawner;
+    [SerializeField] private ExplosionSpawner _explosionSpawner;
 
     private Coroutine _coroutine;
-    private ObjectPool<Cube> _pool;
+    private ObjectPool<Cube> _cubePool;
+    private ObjectPool<Bomb> _bombPool;
+    private ObjectPool<Explosion> _explosionPool;
+
+#if UNITY_EDITOR
+    [ContextMenu("Fill children in spawners")]
+    private void FillSpawners()
+    {
+        _cubeSpawner = GetComponentInChildren<CubeSpawner>();
+        _bombSpawner = GetComponentInChildren<BombSpawner>();
+        _explosionSpawner = GetComponentInChildren<ExplosionSpawner>();
+    }
+#endif
 
     private void Awake()
     {
-        _pool = new ObjectPool<Cube>(
-            createFunc: () => Instantiate(_prefab),
-            actionOnGet: (obj) => ActionOnGet(obj),
-            actionOnRelease: (obj) => obj.ResetParameters(),
-            actionOnDestroy: (obj) => Destroy(obj.gameObject),
-            collectionCheck: true,
-            defaultCapacity: _defaultCapasity,
-            maxSize: _maxSize
-        );
+        _cubePool = _cubeSpawner.Pool;
+        _bombPool = _bombSpawner.Pool;
+        _explosionPool = _explosionSpawner.Pool;
     }
 
-    private void ActionOnGet(Cube cube)
+    private void OnEnable()
     {
-        cube.gameObject.SetActive(true);
-        cube.transform.position = transform.position + RandonPosition();
-        cube.transform.rotation = Random.rotation;
+        _coroutine = StartCoroutine(Routine());
+        _cubeSpawner.PoolRelease += ShowBomb;
+        _bombSpawner.PoolRelease += ShowExploid;
+    }
 
-        cube.ItemDumped += CubeRelease;
+    private void OnDisable()
+    {
+        StopCoroutine(_coroutine);
+
+        _cubeSpawner.PoolRelease -= ShowBomb;
+        _bombSpawner.PoolRelease -= ShowExploid;
+    }
+
+    private void ShowBomb(Cube cube)
+    {
+        Bomb bomb = _bombPool.Get();
+        bomb.transform.position = cube.transform.position;
+    }
+
+    private void ShowExploid(Bomb bomb)
+    {
+        Explosion explosion = _explosionPool.Get();
+        explosion.transform.position = bomb.transform.position;
     }
 
     private Vector3 RandonPosition()
@@ -48,25 +74,7 @@ public class Spawner : MonoBehaviour
         return new Vector3(x, y, z);
     }
 
-    private void CubeRelease(Cube cube)
-    {
-        cube.ItemDumped -= CubeRelease;
-
-        _pool.Release(cube);
-    }
-
-
-    private void OnEnable()
-    {
-        _coroutine = StartCoroutine(Routine(_delay));
-    }
-
-    private void OnDisable()
-    {
-        StopCoroutine(_coroutine);
-    }
-
-    private IEnumerator Routine(float _delay)
+    private IEnumerator Routine()
     {
         var wait = new WaitForSeconds(_delay);
 
@@ -75,7 +83,10 @@ public class Spawner : MonoBehaviour
             int spawnCount = Random.Range(_minSpawnCount, _maxSpawnCount);
 
             for (int i = 0; i < spawnCount; i++)
-                _pool.Get();
+            {
+                Cube cube = _cubePool.Get();
+                cube.transform.position = transform.position + RandonPosition();
+            }
 
             yield return wait;
         }

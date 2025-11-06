@@ -65,7 +65,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: f7e3b662dc055d649bd78d9242df3cb5, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -122,8 +122,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _minLifetime: 2
   _maxLifetime: 5
-  _isDetonate: 0
+  _isBumped: 0
   _painter: {fileID: 0}
+  _rigidbody: {fileID: 0}
 --- !u!54 &4195505270312915271
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -163,3 +164,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 53e8d2896b31829448512f33ad928572, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _defaultColor: {r: 1, g: 1, b: 1, a: 1}
+  _delay: 0.5
+  _decreaseAlphaTime: 2
+  _minAlpha: 0.2
