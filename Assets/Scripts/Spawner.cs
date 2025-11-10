@@ -17,9 +17,6 @@ public class Spawner : MonoBehaviour
     [SerializeField] private ExplosionSpawner _explosionSpawner;
 
     private Coroutine _coroutine;
-    private ObjectPool<Cube> _cubePool;
-    private ObjectPool<Bomb> _bombPool;
-    private ObjectPool<Explosion> _explosionPool;
 
 #if UNITY_EDITOR
     [ContextMenu("Fill children in spawners")]
@@ -30,13 +27,6 @@ public class Spawner : MonoBehaviour
         _explosionSpawner = GetComponentInChildren<ExplosionSpawner>();
     }
 #endif
-
-    private void Awake()
-    {
-        _cubePool = _cubeSpawner.Pool;
-        _bombPool = _bombSpawner.Pool;
-        _explosionPool = _explosionSpawner.Pool;
-    }
 
     private void OnEnable()
     {
@@ -55,14 +45,12 @@ public class Spawner : MonoBehaviour
 
     private void ShowBomb(Cube cube)
     {
-        Bomb bomb = _bombPool.Get();
-        bomb.transform.position = cube.transform.position;
+        _bombSpawner.SpawnFromPool(cube.transform.position);
     }
 
     private void ShowExploid(Bomb bomb)
     {
-        Explosion explosion = _explosionPool.Get();
-        explosion.transform.position = bomb.transform.position;
+        _explosionSpawner.SpawnFromPool(bomb.transform.position);
     }
 
     private Vector3 RandonPosition()
@@ -84,8 +72,7 @@ public class Spawner : MonoBehaviour
 
             for (int i = 0; i < spawnCount; i++)
             {
-                Cube cube = _cubePool.Get();
-                cube.transform.position = transform.position + RandonPosition();
+                _cubeSpawner.SpawnFromPool(transform.position + RandonPosition());
             }
 
             yield return wait;
